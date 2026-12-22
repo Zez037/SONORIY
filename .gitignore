@@ -1,0 +1,14 @@
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]serSettings/
+/.vs/
+/.idea/
+*.csproj
+!Tests/Controls.csproj
+/Tests/bin/
+/Tests/obj/
+*.sln
+*.user

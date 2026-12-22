@@ -1,0 +1,72 @@
+name: SONORIA Android APK
+'on':
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: sonoria-android-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  android:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Check Unity activation configuration
+        env:
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for variable in UNITY_SERIAL UNITY_EMAIL UNITY_PASSWORD; do
+            if [[ -z "${!variable}" ]]; then
+              echo "::error::Missing repository secret $variable. Unity activation cannot proceed."
+              exit 1
+            fi
+          done
+          test -f Assets/Sonoria/Editor/StageBuilder.cs
+      - name: Generate campaign and build APK
+        uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00
+        env:
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: Android
+          unityVersion: 6000.0.85f2
+          customImage: unityci/editor@sha256:18ca75bc067abc575f05faf81a841f8cb064003cc1f89632db2641ce3152cf63
+          projectPath: .
+          buildMethod: Sonoria.Editor.StageBuilder.BuildGame
+          versioning: None
+          androidExportType: androidPackage
+      - name: Verify APK container
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          apk = Path('Builds/Android/SONORIA-Campaign.apk')
+          if not apk.is_file() or apk.stat().st_size == 0:
+              raise SystemExit('APK missing or empty')
+          with ZipFile(apk) as archive:
+              if archive.testzip() is not None:
+                  raise SystemExit('APK ZIP validation failed')
+              names = set(archive.namelist())
+              required = {'AndroidManifest.xml', 'classes.dex', 'lib/arm64-v8a/libil2cpp.so'}
+              if not required.issubset(names):
+                  raise SystemExit('APK is missing required Android/IL2CPP entries')
+          print('Verified APK container:', apk, apk.stat().st_size, 'bytes')
+          PY
+      - name: Upload installable APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: SONORIA-Android-APK
+          path: Builds/Android/SONORIA-Campaign.apk
+          if-no-files-found: error
+          retention-days: 14

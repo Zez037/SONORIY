@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Assets/Sonoria/Runtime/JumpMotion.cs" />
+    <Compile Include="../Assets/Sonoria/Runtime/TouchRouter.cs" />
+    <Compile Include="../Assets/Sonoria/Editor/MovementSound.cs" />
+    <Compile Include="../Assets/Sonoria/Runtime/CombatRules.cs" />
+  </ItemGroup>
+</Project>
